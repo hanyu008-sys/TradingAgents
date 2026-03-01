@@ -9,10 +9,14 @@ DEFAULT_CONFIG = {
         "dataflows/data_cache",
     ),
     # LLM settings
-    "llm_provider": "openai",
-    "deep_think_llm": "o4-mini",
-    "quick_think_llm": "gpt-4o-mini",
-    "backend_url": "https://api.openai.com/v1",
+    # "llm_provider": "openai",
+    # "deep_think_llm": "o4-mini",
+    # "quick_think_llm": "gpt-4o-mini",
+    # "backend_url": "https://api.openai.com/v1",
+    "llm_provider": "qwen",
+    "deep_think_llm": "qwen-plus-2025-12-01",
+    "quick_think_llm": "qwen-flash-2025-07-28",
+    "backend_url": "https://dashscope.aliyuncs.com/compatible-mode/v1",
     # Debate and discussion settings
     "max_debate_rounds": 1,
     "max_risk_discuss_rounds": 1,
@@ -29,5 +33,11 @@ DEFAULT_CONFIG = {
     "tool_vendors": {
         # Example: "get_stock_data": "alpha_vantage",  # Override category default
         # Example: "get_news": "openai",               # Override category default
+    },
+    # Proxy configuration for API calls
+    "proxy": {
+        "enabled": True,
+        "http_proxy": "http://127.0.0.1:33210",
+        "https_proxy": "http://127.0.0.1:33210",
     },
 }

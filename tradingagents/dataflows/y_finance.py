@@ -5,6 +5,41 @@ import yfinance as yf
 import os
 from .stockstats_utils import StockstatsUtils
 
+def _set_proxy():
+    """临时设置代理并返回原始环境变量"""
+    from .config import get_config
+    config = get_config()
+    
+    # 检查是否启用代理
+    proxy_config = config.get("proxy", {})
+    if not proxy_config.get("enabled", False):
+        return None, None
+    
+    original_http = os.environ.get('HTTP_PROXY')
+    original_https = os.environ.get('HTTPS_PROXY')
+    
+    http_proxy = proxy_config.get("http_proxy")
+    https_proxy = proxy_config.get("https_proxy")
+    
+    if http_proxy:
+        os.environ['HTTP_PROXY'] = http_proxy
+    if https_proxy:
+        os.environ['HTTPS_PROXY'] = https_proxy
+    
+    return original_http, original_https
+
+def _restore_proxy(original_http, original_https):
+    """恢复原始代理设置"""
+    if original_http is None:
+        os.environ.pop('HTTP_PROXY', None)
+    else:
+        os.environ['HTTP_PROXY'] = original_http
+    
+    if original_https is None:
+        os.environ.pop('HTTPS_PROXY', None)
+    else:
+        os.environ['HTTPS_PROXY'] = original_https
+
 def get_YFin_data_online(
     symbol: Annotated[str, "ticker symbol of the company"],
     start_date: Annotated[str, "Start date in yyyy-mm-dd format"],
@@ -14,11 +49,18 @@ def get_YFin_data_online(
     datetime.strptime(start_date, "%Y-%m-%d")
     datetime.strptime(end_date, "%Y-%m-%d")
 
-    # Create ticker object
-    ticker = yf.Ticker(symbol.upper())
+    # 设置代理
+    original_http, original_https = _set_proxy()
+    
+    try:
+        # Create ticker object
+        ticker = yf.Ticker(symbol.upper())
 
-    # Fetch historical data for the specified date range
-    data = ticker.history(start=start_date, end=end_date)
+        # Fetch historical data for the specified date range
+        data = ticker.history(start=start_date, end=end_date)
+    finally:
+        # 恢复原始代理设置
+        _restore_proxy(original_http, original_https)
 
     # Check if data is empty
     if data.empty:
@@ -235,14 +277,21 @@ def _get_stock_stats_bulk(
             data = pd.read_csv(data_file)
             data["Date"] = pd.to_datetime(data["Date"])
         else:
-            data = yf.download(
-                symbol,
-                start=start_date_str,
-                end=end_date_str,
-                multi_level_index=False,
-                progress=False,
-                auto_adjust=True,
-            )
+            # 设置代理
+            original_http, original_https = _set_proxy()
+            try:
+                data = yf.download(
+                    symbol,
+                    start=start_date_str,
+                    end=end_date_str,
+                    multi_level_index=False,
+                    progress=False,
+                    auto_adjust=True,
+                )
+            finally:
+                # 恢复原始代理设置
+                _restore_proxy(original_http, original_https)
+            
             data = data.reset_index()
             data.to_csv(data_file, index=False)
         
@@ -299,6 +348,9 @@ def get_balance_sheet(
     curr_date: Annotated[str, "current date (not used for yfinance)"] = None
 ):
     """Get balance sheet data from yfinance."""
+    # 设置代理
+    original_http, original_https = _set_proxy()
+    
     try:
         ticker_obj = yf.Ticker(ticker.upper())
         
@@ -321,6 +373,9 @@ def get_balance_sheet(
         
     except Exception as e:
         return f"Error retrieving balance sheet for {ticker}: {str(e)}"
+    finally:
+        # 恢复原始代理设置
+        _restore_proxy(original_http, original_https)
 
 
 def get_cashflow(
@@ -329,6 +384,9 @@ def get_cashflow(
     curr_date: Annotated[str, "current date (not used for yfinance)"] = None
 ):
     """Get cash flow data from yfinance."""
+    # 设置代理
+    original_http, original_https = _set_proxy()
+    
     try:
         ticker_obj = yf.Ticker(ticker.upper())
         
@@ -351,6 +409,9 @@ def get_cashflow(
         
     except Exception as e:
         return f"Error retrieving cash flow for {ticker}: {str(e)}"
+    finally:
+        # 恢复原始代理设置
+        _restore_proxy(original_http, original_https)
 
 
 def get_income_statement(
@@ -359,6 +420,9 @@ def get_income_statement(
     curr_date: Annotated[str, "current date (not used for yfinance)"] = None
 ):
     """Get income statement data from yfinance."""
+    # 设置代理
+    original_http, original_https = _set_proxy()
+    
     try:
         ticker_obj = yf.Ticker(ticker.upper())
         
@@ -381,12 +445,18 @@ def get_income_statement(
         
     except Exception as e:
         return f"Error retrieving income statement for {ticker}: {str(e)}"
+    finally:
+        # 恢复原始代理设置
+        _restore_proxy(original_http, original_https)
 
 
 def get_insider_transactions(
     ticker: Annotated[str, "ticker symbol of the company"]
 ):
     """Get insider transactions data from yfinance."""
+    # 设置代理
+    original_http, original_https = _set_proxy()
+    
     try:
         ticker_obj = yf.Ticker(ticker.upper())
         data = ticker_obj.insider_transactions
@@ -405,3 +475,6 @@ def get_insider_transactions(
         
     except Exception as e:
         return f"Error retrieving insider transactions for {ticker}: {str(e)}"
+    finally:
+        # 恢复原始代理设置
+        _restore_proxy(original_http, original_https)
